@@ -1,0 +1,23 @@
+/node_modules
+/public/hot
+/public/storage
+/storage/*.key
+.env
+*.log
+!.env
+!public/build/
+
+# Abaikan semua isi folder
+resources/views/content/**
+app/Http/Controllers/**
+
+# Batalkan ignore folder parent
+!resources/views/content/
+!app/Http/Controllers/
+!app/Http/Controllers/Controller.php
+
+# Sertakan folder oss_module dan isinya
+!resources/views/content/oss_module/
+!resources/views/content/oss_module/**
+!app/Http/Controllers/oss_module/
+!app/Http/Controllers/oss_module/**

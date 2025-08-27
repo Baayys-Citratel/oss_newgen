@@ -1,0 +1,42 @@
+version: "3.8"
+
+services:
+  oss-v2-app:
+    image: ciptakaryadev/oss-v2:latest
+    container_name: oss-v2-app
+    restart: unless-stopped
+    mem_limit: 1.5g
+    expose:
+      - "80"
+    volumes:
+      #- ./public:/app/public
+      - ./storage:/app/storage
+      - ./frankenphp.json:/etc/frankenphp/config.json
+      - ./logs:/var/log/php
+      - ./oss.env:/app/.env
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.oss-v2.rule=Host(`oss-v2.citratel-app.net`)"
+      - "traefik.http.routers.oss-v2.entrypoints=websecure"
+      - "traefik.http.routers.oss-v2.tls=true"
+      - "traefik.http.routers.oss-v2.tls.certresolver=myresolver"
+      - "traefik.http.services.oss-v2.loadbalancer.server.port=80"
+    networks:
+      - web
+
+  oss-v2-worker:
+    image: ciptakaryadev/oss-v2:latest
+    container_name: oss-v2-worker
+    restart: unless-stopped
+    command: php artisan queue:work redis --sleep=3 --timeout=3600 --tries=3
+    depends_on:
+      - oss-v2-app
+    volumes:
+      - ./storage:/app/storage
+      - ./oss.env:/app/.env
+    networks:
+      - web
+
+networks:
+  web:
+    external: true

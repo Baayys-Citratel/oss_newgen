@@ -1,0 +1,9 @@
+:80 {
+  root * /app/public
+
+  php_fastcgi frankenphp {
+    env FRANKENPHP_CONFIG '{"documentRoot":"public","router":"public/index.php"}'
+  }
+
+  file_server
+}

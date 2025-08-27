@@ -1,0 +1,4 @@
+{
+  "documentRoot": "public",
+  "router": "public/index.php"
+}

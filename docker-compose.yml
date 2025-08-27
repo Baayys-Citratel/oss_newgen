@@ -1,0 +1,66 @@
+services:
+  app:
+    image: ciptakaryadev/oss-v2:latest
+    mem_limit: 1.5g
+    restart: unless-stopped
+    volumes:
+      #- .:/var/www
+      - oss-v2-app-data:/var/www
+      - /srv/uploads/oss-v2:/var/www/storage/app/public
+      - /srv/oss-v2-logs:/var/www/storage/logs
+      - ./oss.env:/var/www/.env
+      - /srv/uploads/oss-v2:/var/www/public/storage
+      - ./php/php.ini:/usr/local/etc/php/php.ini
+      - ./php/www.conf:/usr/local/etc/php-fpm.d/www.conf
+    expose:
+      - "9000"
+    networks:
+      - web
+
+  nginx:
+    image: nginx:alpine
+    mem_limit: 256m
+    cpus: 0.25
+    restart: unless-stopped
+    depends_on:
+      - app
+    volumes:
+      #- .:/var/www
+      - oss-v2-app-data:/var/www
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - /srv/uploads/oss-v2:/var/www/public/storage
+    expose:
+      - "80"
+    networks:
+      - web
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.oss-v2.rule=Host(`oss-v2.citratel-app.net`)"
+      - "traefik.http.routers.oss-v2.entrypoints=websecure"
+      - "traefik.http.routers.oss-v2.tls=true"
+      - "traefik.http.routers.oss-v2.tls.certresolver=myresolver"
+      - "traefik.http.services.oss-v2.loadbalancer.server.port=80"
+
+  worker:
+    image: ciptakaryadev/oss-v2:latest
+    mem_limit: 256m
+    cpus: 0.25
+    restart: unless-stopped
+    depends_on:
+      - app
+    volumes:
+      #- .:/var/www
+      - oss-v2-app-data:/var/www
+      - /srv/uploads/oss-v2:/var/www/storage/app/public
+      - ./oss.env:/var/www/.env
+    working_dir: /var/www
+    command: php artisan queue:work redis --timeout=3600 --sleep=3 --tries=3
+    networks:
+      - web
+
+volumes:
+  oss-v2-app-data:
+
+networks:
+  web:
+    external: true
